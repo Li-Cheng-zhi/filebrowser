@@ -353,6 +353,7 @@ export interface StoreState {
     };
   } | null;
   shareInfo: ShareInfoObject;
+  worksTheme: boolean | null;
   seenUpdate?: string | null;
   sources: {
     current: string;

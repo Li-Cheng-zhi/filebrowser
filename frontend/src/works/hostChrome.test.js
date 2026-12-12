@@ -257,3 +257,26 @@ describe('resource host chrome', () => {
     } finally { style.remove(); header.remove(); main.remove(); breadcrumbs.remove(); file.remove(); }
   });
 });
+
+describe('hosted theme', () => {
+  it('reads worksTheme at load and follows __worksTheme afterwards', async () => {
+    vi.resetModules();
+    window.history.replaceState(null, '', '/files?worksChrome=1&worksPage=k&worksTheme=dark');
+    const { installHostTheme } = await import('./hostChrome.js');
+    const target = { worksTheme: null };
+    expect(installHostTheme(target)).toBe(true);
+    expect(target.worksTheme).toBe(true);
+    window.__worksTheme('light');
+    expect(target.worksTheme).toBe(false);
+    delete window.__worksTheme;
+  });
+
+  it('leaves standalone pages alone', async () => {
+    vi.resetModules();
+    window.history.replaceState(null, '', '/files?worksTheme=dark');
+    const { installHostTheme } = await import('./hostChrome.js');
+    const target = { worksTheme: null };
+    expect(installHostTheme(target)).toBe(false);
+    expect(target.worksTheme).toBe(null);
+  });
+});

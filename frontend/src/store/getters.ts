@@ -192,6 +192,9 @@ export const getters = {
   isLoading: () => Object.keys(state.loading).length > 0,
   isSettings: () => getters.currentView() === 'settings',
   isDarkMode: () => {
+    if (typeof state.worksTheme === "boolean") {
+      return state.worksTheme
+    }
     if (state.shareInfo?.enforceDarkLightMode === "dark") {
       return true
     }

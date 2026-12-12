@@ -1,18 +1,20 @@
 import { createApp } from "vue";
 import i18n from "@/i18n/index.ts";
-import { state } from "@/store/index.ts";
+import { getters, state } from "@/store/index.ts";
 // biome-ignore lint/correctness/noUnresolvedImports: disabled temporarily
 import App from "./App.vue";
 import { router } from "./router/index.ts";
 
 import "./css/styles.css";
 import { initPwaInstall } from "@/utils/pwaInstall.js";
-import { defaultDarkMode, syncDocumentTheme } from "@/utils/theme.js";
+import { syncDocumentTheme } from "@/utils/theme.js";
+import { installHostTheme } from "@/works/hostChrome.js";
 import { initViewportLayoutListener } from "@/utils/viewport.js";
 
 initPwaInstall();
 initViewportLayoutListener();
-syncDocumentTheme(defaultDarkMode());
+installHostTheme(state);
+syncDocumentTheme(getters.isDarkMode());
 
 const app = createApp(App);
 

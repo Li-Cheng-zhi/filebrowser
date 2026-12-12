@@ -3,6 +3,18 @@
 const initialURL = typeof location === 'undefined' ? null : new URL(location.href);
 const initialHosted = initialURL?.searchParams.get('worksChrome') === '1';
 const initialDocumentKey = initialURL?.searchParams.get('worksPage') || '';
+const initialTheme = initialURL?.searchParams.get('worksTheme');
+
+/**
+ * Hosted pages take their light or dark appearance from Works (the `worksTheme` parameter at load,
+ * `window.__worksTheme('dark' | 'light')` when the app's theme changes), not from the account setting.
+ */
+export function installHostTheme(target) {
+  if (!initialHosted) return false;
+  if (initialTheme === 'dark' || initialTheme === 'light') target.worksTheme = initialTheme === 'dark';
+  window.__worksTheme = name => { target.worksTheme = name === 'dark'; };
+  return true;
+}
 
 export function hostChromeEnabled(route) {
   return initialHosted || route?.query?.worksChrome === '1';

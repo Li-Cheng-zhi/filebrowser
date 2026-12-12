@@ -4,6 +4,8 @@ import { globalVars } from "@/utils/constants.js";
 import type { StoreState } from "./types.ts";
 
 export const state: StoreState = reactive({
+  /** Set by a Works host (works/hostChrome.js); null outside Works. */
+  worksTheme: null,
   disableEventThemes: eventTheme(),
   tooltip: {
     show: false,

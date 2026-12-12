@@ -93,6 +93,17 @@ describe('getters.isDarkMode logged-out behavior', () => {
     expect(getters.isDarkMode()).toBe(true);
   });
 
+  it('a Works host theme overrides the account setting and server default', () => {
+    stateMock.user = { username: 'alice', darkMode: false, locale: 'en' };
+    stateMock.worksTheme = true;
+    expect(getters.isDarkMode()).toBe(true);
+    stateMock.user.darkMode = true;
+    stateMock.worksTheme = false;
+    expect(getters.isDarkMode()).toBe(false);
+    stateMock.worksTheme = null;
+    expect(getters.isDarkMode()).toBe(true);
+  });
+
   it('uses user preference when logged in', () => {
     stateMock.user = { username: 'alice', darkMode: false, locale: 'en' };
     globalVarsMock.darkMode = true;
