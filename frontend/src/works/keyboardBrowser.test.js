@@ -216,6 +216,31 @@ describe('production keyboard document boundary', () => {
     }
     expect(original).toHaveLength(16); expect(observed.filter(data => data.action === 'key')).toHaveLength(0);
   });
+  it('gives Ctrl+C/X/V to the focused editor\'s own clipboard handlers and reports when none took them', () => {
+    // jsdom has neither; Chromium's behave like these for a constructed event
+    const saved = [window.DataTransfer, window.ClipboardEvent];
+    window.DataTransfer = class { constructor() { this.items = new Map(); } setData(type, value) { this.items.set(type, String(value)); } getData(type) { return this.items.get(type) ?? ''; } };
+    window.ClipboardEvent = class extends Event { constructor(type, init = {}) { super(type, init); this.clipboardData = init.clipboardData ?? null; } };
+    try {
+      // an EditContext editor (Monaco 0.57): not editable DOM, its caret and selection in its own model
+      document.body.innerHTML = '<p>elsewhere</p><div id="editor" tabindex="0"></div><input id="plain" value="x">';
+      const editor = document.getElementById('editor'); let text = 'abcdef', anchor = 1, caret = 3;
+      editor.addEventListener('copy', event => { event.clipboardData.setData('text/plain', text.slice(anchor, caret)); event.preventDefault(); });
+      editor.addEventListener('cut', event => { event.clipboardData.setData('text/plain', text.slice(anchor, caret)); event.preventDefault(); text = text.slice(0, anchor) + text.slice(caret); caret = anchor; });
+      editor.addEventListener('paste', event => { event.preventDefault(); text = text.slice(0, anchor) + event.clipboardData.getData('text/plain') + text.slice(caret); caret = anchor = anchor + 1; });
+      bridge = createBridge(window, async () => ({}));
+      editor.focus();
+      expect(bridge.clipboard('copy', null)).toEqual({ focused: true, handled: true, text: 'bc' });
+      expect(bridge.clipboard('paste', 'X')).toEqual({ focused: true, handled: true, text: null });
+      expect(text).toBe('aXdef');
+      expect(bridge.clipboard('cut', null)).toEqual({ focused: true, handled: true, text: '' });
+      // a plain input has no handler: the host falls back to the browser's own edit command
+      document.getElementById('plain').focus();
+      expect(bridge.clipboard('paste', 'Y')).toEqual({ focused: true, handled: false });
+      document.activeElement.blur();
+      expect(bridge.clipboard('copy', null)).toEqual({ focused: true, handled: false });
+    } finally { [window.DataTransfer, window.ClipboardEvent] = saved; }
+  });
   it('releases a stale owned Enter when its native key-up was consumed before DOM delivery', () => {
     document.body.innerHTML = '<button>open input</button><input>';
     document.querySelectorAll('body *').forEach(element => box(element));
