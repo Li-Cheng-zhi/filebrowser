@@ -239,6 +239,12 @@ describe('production keyboard document boundary', () => {
       expect(bridge.clipboard('paste', 'Y')).toEqual({ focused: true, handled: false });
       document.activeElement.blur();
       expect(bridge.clipboard('copy', null)).toEqual({ focused: true, handled: false });
+      // focus inside a child frame (18085's LaTeX editor): the frame's own document answers, not this one
+      document.body.innerHTML = '<iframe></iframe>';
+      const frame = document.querySelector('iframe');
+      Object.defineProperty(document, 'activeElement', { configurable: true, get: () => frame });
+      try { expect(bridge.clipboard('paste', 'Z')).toEqual({ focused: false }); }
+      finally { delete document.activeElement; }
     } finally { [window.DataTransfer, window.ClipboardEvent] = saved; }
   });
   it('releases a stale owned Enter when its native key-up was consumed before DOM delivery', () => {
