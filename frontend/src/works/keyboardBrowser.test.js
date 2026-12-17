@@ -216,6 +216,23 @@ describe('production keyboard document boundary', () => {
     }
     expect(original).toHaveLength(16); expect(observed.filter(data => data.action === 'key')).toHaveLength(0);
   });
+  it('keeps the host\'s Ctrl command keys from a page\'s own handlers, only where the host says so', () => {
+    // CodeMirror on macOS binds Ctrl-v to page down: a paste then landed a page further on (18085's LaTeX editor)
+    document.body.innerHTML = '<div id="editor" tabindex="0"></div>';
+    const editor = document.getElementById('editor'), seen = [];
+    editor.addEventListener('keydown', event => seen.push((event.ctrlKey ? 'Ctrl-' : event.metaKey ? 'Cmd-' : '') + event.key));
+    const press = (key, init) => { const event = new KeyboardEvent('keydown', { key, code: `Key${key.toUpperCase()}`, bubbles: true, cancelable: true, ...init }); editor.dispatchEvent(event); return event.defaultPrevented; };
+    window.__worksDesktopKeyboardCtrlCommands = ['KeyA', 'KeyC', 'KeyV', 'KeyX', 'KeyY', 'KeyZ'];
+    try {
+      bridge = createBridge(window, async () => ({}));
+      expect(['a', 'c', 'v', 'x', 'y', 'z'].map(key => press(key, { ctrlKey: true }))).toEqual(Array(6).fill(true));
+      expect(press('v', { metaKey: true })).toBe(false); expect(press('b', { ctrlKey: true })).toBe(false);
+      expect(seen).toEqual(['Cmd-v', 'Ctrl-b']);
+    } finally { delete window.__worksDesktopKeyboardCtrlCommands; }
+    // a terminal is given no list: its Ctrl+C is the shell's
+    bridge.dispose(); seen.length = 0; bridge = createBridge(window, async () => ({}));
+    expect(press('c', { ctrlKey: true })).toBe(false); expect(seen).toEqual(['Ctrl-c']);
+  });
   it('gives Ctrl+C/X/V to the focused editor\'s own clipboard handlers and reports when none took them', () => {
     // jsdom has neither; Chromium's behave like these for a constructed event
     const saved = [window.DataTransfer, window.ClipboardEvent];
